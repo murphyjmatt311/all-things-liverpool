@@ -1,4 +1,5 @@
 import { FALLBACK_IMAGE_URL } from '../constants';
+import { decodeHtmlEntities, parseRssDate } from '../utils/formatters';
 
 export interface NewsItem {
     title: string;
@@ -105,14 +106,6 @@ const generateTags = (title: string, content: string): string[] => {
     return Array.from(tags).slice(0, 4);
 };
 
-const parseDate = (dateStr: string): Date => {
-    // Handle SQL-like format YYYY-MM-DD HH:mm:ss returned by rss2json
-    if (/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}$/.test(dateStr)) {
-        return new Date(dateStr.replace(' ', 'T') + 'Z');
-    }
-    return new Date(dateStr);
-};
-
 export const fetchNews = async (): Promise<NewsItem[]> => {
     const promises = SOURCES.map(async (source) => {
         try {
@@ -150,10 +143,11 @@ export const fetchNews = async (): Promise<NewsItem[]> => {
                     }
                 }
 
-                const tags = generateTags(item.title || '', item.description || '');
+                const cleanTitle = decodeHtmlEntities(item.title || '');
+                const tags = generateTags(cleanTitle, item.description || '');
 
                 return {
-                    title: item.title,
+                    title: cleanTitle,
                     link: item.link || item.enclosure?.link || '',
                     pubDate: item.pubDate,
                     contentSnippet: item.description,
@@ -174,5 +168,9 @@ export const fetchNews = async (): Promise<NewsItem[]> => {
     const results = await Promise.all(promises);
     return results
         .flat()
-        .sort((a, b) => parseDate(b.isoDate || b.pubDate).getTime() - parseDate(a.isoDate || a.pubDate).getTime());
+        .sort((a, b) => {
+            const dateB = parseRssDate(b.isoDate || b.pubDate)?.getTime() ?? 0;
+            const dateA = parseRssDate(a.isoDate || a.pubDate)?.getTime() ?? 0;
+            return dateB - dateA;
+        });
 };

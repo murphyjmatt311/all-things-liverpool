@@ -5,13 +5,13 @@
   --color-lfc-teal: #00B2A9;
   --color-lfc-gold: #F6EB61;
 
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-serif: Merriweather, Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Merriweather', Georgia, Cambria, serif;
 }
 
 @layer base {
   body {
-    @apply bg-[#F9F7F2] text-gray-900 antialiased;
+    @apply bg-[#F9F7F2] text-gray-900 font-sans antialiased selection:bg-[#C8102E]/15 selection:text-gray-900;
   }
 
   h1,
@@ -20,18 +20,14 @@
   h4,
   h5,
   h6 {
-    @apply font-sans font-bold tracking-tight;
-  }
-
-  p {
-    @apply font-serif leading-relaxed;
+    @apply tracking-tight;
   }
 }
 
 @layer utilities {
   .bg-pattern-dots {
-    background-color: #ffffff;
-    background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
-    background-size: 20px 20px;
+    background-color: #F9F7F2;
+    background-image: radial-gradient(#e5e2da 1px, transparent 1px);
+    background-size: 18px 18px;
   }
 }

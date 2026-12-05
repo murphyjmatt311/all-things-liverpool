@@ -1,24 +1,32 @@
+export interface SourceBadgeStyle {
+    badgeClass: string;
+    dotClass: string;
+}
+
+const SOURCE_DOT_MAP: Record<string, string> = {
+    'BBC Sport': 'bg-[#E6B800]',
+    'The Guardian': 'bg-[#052962]',
+    'Liverpool Echo': 'bg-[#3C1053]',
+    'Liverpool.com': 'bg-[#C8102E]',
+    'This Is Anfield': 'bg-[#D00027]',
+    'Empire of the Kop': 'bg-gray-900',
+    'Anfield Watch': 'bg-red-700',
+    'Reddit': 'bg-[#FF4500]',
+    'Sky Sports': 'bg-[#003594]',
+};
+
+const MUTED_BADGE_CLASS = 'bg-stone-100 text-gray-700 border border-stone-200/80';
+
+/**
+ * Returns muted editorial badge classes and an outlet accent dot color.
+ */
+export const getSourceBadgeStyle = (source: string): SourceBadgeStyle => {
+    return {
+        badgeClass: MUTED_BADGE_CLASS,
+        dotClass: SOURCE_DOT_MAP[source] ?? 'bg-gray-400',
+    };
+};
+
 export const getSourceStyles = (source: string): string => {
-    switch (source) {
-        case 'BBC Sport':
-            return 'bg-[#FFD100] text-black';
-        case 'The Guardian':
-            return 'bg-[#052962] text-white';
-        case 'Liverpool Echo':
-            return 'bg-[#3C1053] text-white'; // Echo purple
-        case 'Liverpool.com':
-            return 'bg-[#C8102E] text-white'; // LFC Red
-        case 'This Is Anfield':
-            return 'bg-[#D00027] text-white';
-        case 'Empire of the Kop':
-            return 'bg-black text-white';
-        case 'Anfield Watch':
-            return 'bg-red-700 text-white';
-        case 'Reddit':
-            return 'bg-[#FF4500] text-white'; // Reddit Orange
-        case 'Sky Sports':
-            return 'bg-[#003594] text-white'; // Sky Blue/Navy
-        default:
-            return 'bg-gray-100 text-gray-700';
-    }
+    return getSourceBadgeStyle(source).badgeClass;
 };

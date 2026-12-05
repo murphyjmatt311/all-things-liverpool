@@ -6,18 +6,19 @@ import { PodcastSection } from './PodcastSection';
 import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
+import { formatRelativeTime, parseRssDate } from '../utils/formatters';
 
 export const NewsFeed = () => {
     const { data: allNews, isLoading, error } = useNews();
     const [isTopicsExpanded, setIsTopicsExpanded] = useState(false);
-    const [visibleCount, setVisibleCount] = useState(9); // Initial grid count
+    const [visibleCount, setVisibleCount] = useState(8); // 4 full 2-column rows initially
 
     const { mainNews, redditNews, podcasts } = useMemo(() => {
         if (!allNews) return { mainNews: [], redditNews: [], podcasts: [] };
         return {
             mainNews: allNews.filter(item => item.source !== 'Reddit' && item.type !== 'podcast'),
             redditNews: allNews.filter(item => item.source === 'Reddit'),
-            podcasts: allNews.filter(item => item.type === 'podcast')
+            podcasts: allNews.filter(item => item.type === 'podcast'),
         };
     }, [allNews]);
 
@@ -30,10 +31,9 @@ export const NewsFeed = () => {
         const topicCounts: Record<string, number> = {};
 
         mainNews.forEach(article => {
-            const pubDate = new Date(article.isoDate || article.pubDate);
+            const pubDate = parseRssDate(article.isoDate || article.pubDate);
 
-            // Filter by date (last 2 weeks)
-            if (pubDate >= twoWeeksAgo) {
+            if (pubDate && pubDate >= twoWeeksAgo) {
                 article.tags.forEach(tag => {
                     topicCounts[tag] = (topicCounts[tag] || 0) + 1;
                 });
@@ -42,7 +42,7 @@ export const NewsFeed = () => {
 
         return Object.entries(topicCounts)
             .sort(([, a], [, b]) => b - a)
-            .slice(0, 50) // Get top 50
+            .slice(0, 50)
             .map(([tag]) => tag);
     }, [mainNews]);
 
@@ -56,11 +56,11 @@ export const NewsFeed = () => {
         return (
             <div className="flex flex-col items-center justify-center py-20 text-center">
                 <AlertCircle className="h-10 w-10 text-red-500 mb-4" />
-                <h3 className="text-lg font-bold text-gray-900">Unable to load news</h3>
-                <p className="text-gray-500 mt-2">Please check your connection and try again.</p>
+                <h3 className="text-lg font-bold font-serif text-gray-900">Unable to load news</h3>
+                <p className="text-gray-600 text-sm mt-2">Please check your connection and try again.</p>
                 <button
                     onClick={() => window.location.reload()}
-                    className="mt-6 rounded-full bg-lfc-red px-6 py-2 text-white hover:bg-red-700 transition-colors"
+                    className="mt-6 rounded-full bg-lfc-red px-6 py-2 text-sm font-semibold text-white hover:bg-red-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lfc-red focus-visible:ring-offset-2"
                 >
                     Retry
                 </button>
@@ -70,43 +70,49 @@ export const NewsFeed = () => {
 
     if (!mainNews || mainNews.length === 0) {
         return (
-            <div className="py-20 text-center text-gray-500">
+            <div className="py-20 text-center text-gray-500 text-sm">
                 No news available at the moment.
             </div>
         );
     }
 
     const heroArticle = mainNews[0];
-    const featuredArticles = mainNews.slice(1, 3); // Next 2 articles for the "Bento Box" stack
-    const gridArticles = mainNews.slice(3, 3 + visibleCount); // Remaining articles for the grid
-    const sidebarArticles = mainNews.slice(10, 15); // Keep sidebar static or independent
+    const featuredArticles = mainNews.slice(1, 3);
+    const gridEndIndex = 3 + visibleCount;
+    const gridArticles = mainNews.slice(3, gridEndIndex);
+    const sidebarArticles = mainNews.slice(gridEndIndex, gridEndIndex + 5);
 
     const handleLoadMore = () => {
-        setVisibleCount(prev => prev + 9);
+        setVisibleCount(prev => prev + 8);
     };
 
     return (
         <div className="py-6 lg:py-8">
             {/* Desktop Header: Bento Box Layout (Hero + 2 Stacked) */}
-            <div className="hidden lg:grid grid-cols-3 gap-8 mb-8">
+            <div className="hidden lg:grid grid-cols-12 gap-8 mb-10">
                 {/* Left Column: Hero Article (Takes 2/3) */}
-                <div className="col-span-2">
+                <div className="col-span-8">
                     <HeroArticle article={heroArticle} />
                 </div>
 
                 {/* Right Column: Stacked Articles (Takes 1/3) */}
-                <div className="col-span-1 flex flex-col gap-8">
+                <div className="col-span-4 flex flex-col gap-6">
                     {featuredArticles.map(article => (
-                        <GridArticleCard key={article.link} article={article} hideSummary={true} />
+                        <GridArticleCard
+                            key={article.link}
+                            article={article}
+                            hideSummary
+                            compact
+                        />
                     ))}
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pt-4 lg:border-t lg:border-gray-100 lg:pt-8">
-                {/* Main Content Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pt-4 lg:border-t lg:border-gray-200/80 lg:pt-8">
+                {/* Main Content Grid (2 Columns for comfortable headline readability) */}
                 <div className="lg:col-span-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
-                        {/* Mobile only: First 3 articles as standard cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
+                        {/* Mobile & Tablet: First 3 articles as standard cards */}
                         <div className="contents lg:hidden">
                             <GridArticleCard article={heroArticle} />
                             {featuredArticles.map(article => (
@@ -120,11 +126,11 @@ export const NewsFeed = () => {
                     </div>
 
                     {/* Load More Button */}
-                    {mainNews.length > 1 + visibleCount && (
+                    {mainNews.length > gridEndIndex && (
                         <div className="mt-12 text-center">
                             <button
                                 onClick={handleLoadMore}
-                                className="px-8 py-3 bg-white border border-gray-200 text-gray-900 font-medium rounded-full hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm"
+                                className="px-8 py-3 bg-white border border-gray-200 text-gray-900 text-sm font-semibold rounded-full hover:bg-stone-50 hover:border-gray-300 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lfc-red focus-visible:ring-offset-2"
                             >
                                 Load More News
                             </button>
@@ -133,101 +139,104 @@ export const NewsFeed = () => {
                 </div>
 
                 {/* Sidebar */}
-                <div className="lg:col-span-4 space-y-12">
-
+                <aside className="lg:col-span-4 space-y-10">
                     {/* Hot on Reddit Section */}
                     {redditNews.length > 0 && (
-                        <div className="bg-[#FF4500]/5 rounded-xl p-6 border border-[#FF4500]/10">
-                            <h3 className="text-lg font-bold font-serif text-[#FF4500] mb-4 flex items-center">
-                                <span className="mr-2">🔥</span> Hot on r/LiverpoolFC/
+                        <section className="bg-[#FFF8F6] rounded-xl p-6 border border-[#FF4500]/15">
+                            <h3 className="text-lg font-bold font-serif text-[#C93700] mb-4 flex items-center">
+                                <span className="mr-2" aria-hidden="true">🔥</span> Hot on r/LiverpoolFC
                             </h3>
-                            <div className="space-y-4">
+                            <div className="divide-y divide-[#FF4500]/10">
                                 {redditNews.slice(0, 5).map((article) => (
                                     <a
                                         key={article.link}
                                         href={article.link}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="group block"
+                                        className="group block py-3 first:pt-0 last:pb-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4500]"
                                     >
-                                        <h4 className="text-sm font-medium text-gray-900 group-hover:text-[#FF4500] transition-colors leading-snug mb-1 line-clamp-2">
+                                        <h4 className="text-sm font-medium text-gray-900 group-hover:text-[#C93700] transition-colors leading-snug line-clamp-2">
                                             {article.title}
                                         </h4>
-
+                                        <span className="block text-xs text-gray-500 mt-1">
+                                            {formatRelativeTime(article.isoDate || article.pubDate)}
+                                        </span>
                                     </a>
                                 ))}
                             </div>
-                        </div>
+                        </section>
                     )}
-
-
 
                     {/* Podcasts Section */}
                     <PodcastSection podcasts={podcasts} />
 
                     {/* More Headlines Section */}
-                    <div>
-                        <h3 className="text-lg font-bold font-serif text-gray-900 mb-6 border-b border-gray-200 pb-2">
-                            More Headlines
-                        </h3>
-                        <div className="space-y-6">
-                            {sidebarArticles.map((article) => (
-                                <a
-                                    key={article.link}
-                                    href={article.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="group block"
-                                >
-                                    <h4 className="text-base font-medium text-gray-900 group-hover:text-lfc-red transition-colors leading-snug mb-1">
-                                        {article.title}
-                                    </h4>
-                                    <span className="text-xs text-gray-500">{article.source}</span>
-                                </a>
-                            ))}
-                        </div>
-                    </div>
+                    {sidebarArticles.length > 0 && (
+                        <section>
+                            <h3 className="text-lg font-bold font-serif text-gray-900 mb-4 border-b border-gray-200 pb-2">
+                                More Headlines
+                            </h3>
+                            <div className="divide-y divide-gray-100">
+                                {sidebarArticles.map((article) => (
+                                    <a
+                                        key={article.link}
+                                        href={article.link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="group block py-3.5 first:pt-0 last:pb-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lfc-red"
+                                    >
+                                        <h4 className="text-[15px] font-semibold font-serif text-gray-900 group-hover:text-lfc-red transition-colors leading-snug mb-1">
+                                            {article.title}
+                                        </h4>
+                                        <span className="text-xs text-gray-500 font-medium">
+                                            {article.source} · {formatRelativeTime(article.isoDate || article.pubDate)}
+                                        </span>
+                                    </a>
+                                ))}
+                            </div>
+                        </section>
+                    )}
 
                     {/* Topics Section */}
-                    <div>
-                        <div className="flex items-center justify-between mb-6 border-b border-gray-200 pb-2">
-                            <h3 className="text-lg font-bold font-serif text-gray-900">
-                                Popular Topics
-                            </h3>
-                        </div>
+                    {popularTopics.length > 0 && (
+                        <section>
+                            <div className="flex items-center justify-between mb-5 border-b border-gray-200 pb-2">
+                                <h3 className="text-lg font-bold font-serif text-gray-900">
+                                    Popular Topics
+                                </h3>
+                            </div>
 
-                        <div className="flex flex-wrap gap-2">
-                            {displayedTopics.map((topic) => (
-                                <Link
-                                    key={topic}
-                                    to={`/topic/${encodeURIComponent(topic)}`}
-                                    className="px-3 py-1 bg-gray-100 text-gray-700 text-sm font-medium rounded-full hover:bg-lfc-red hover:text-white transition-colors"
+                            <div className="flex flex-wrap gap-2">
+                                {displayedTopics.map((topic) => (
+                                    <Link
+                                        key={topic}
+                                        to={`/topic/${encodeURIComponent(topic)}`}
+                                        className="px-3 py-1 bg-stone-100 text-gray-700 border border-stone-200/70 text-xs font-medium rounded-full hover:bg-lfc-red hover:text-white hover:border-lfc-red transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lfc-red"
+                                    >
+                                        {topic}
+                                    </Link>
+                                ))}
+                            </div>
+
+                            {popularTopics.length > 8 && (
+                                <button
+                                    onClick={() => setIsTopicsExpanded(!isTopicsExpanded)}
+                                    className="mt-4 flex items-center text-xs font-semibold uppercase tracking-wider text-lfc-red hover:text-red-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lfc-red rounded-sm"
                                 >
-                                    {topic}
-                                </Link>
-                            ))}
-                        </div>
-
-                        {popularTopics.length > 8 && (
-                            <button
-                                onClick={() => setIsTopicsExpanded(!isTopicsExpanded)}
-                                className="mt-4 flex items-center text-sm text-lfc-red hover:text-red-800 font-medium transition-colors"
-                            >
-                                {isTopicsExpanded ? (
-                                    <>
-                                        Show Less <ChevronUp className="ml-1 h-4 w-4" />
-                                    </>
-                                ) : (
-                                    <>
-                                        Expand <ChevronDown className="ml-1 h-4 w-4" />
-                                    </>
-                                )}
-                            </button>
-                        )}
-                    </div>
-
-
-                </div>
+                                    {isTopicsExpanded ? (
+                                        <>
+                                            Show Less <ChevronUp className="ml-1 h-4 w-4" />
+                                        </>
+                                    ) : (
+                                        <>
+                                            Show More Topics <ChevronDown className="ml-1 h-4 w-4" />
+                                        </>
+                                    )}
+                                </button>
+                            )}
+                        </section>
+                    )}
+                </aside>
             </div>
         </div>
     );

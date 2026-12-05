@@ -29,9 +29,9 @@ function App() {
                 </Routes>
               </ErrorBoundary>
             </main>
-            <footer className="mt-20 border-t border-gray-100 py-10 text-center text-sm text-gray-500 font-serif">
+            <footer className="mt-20 border-t border-gray-200/80 py-10 text-center text-xs text-gray-500 font-sans">
               <p>© {new Date().getFullYear()} All Things Liverpool.</p>
-              <p className="mt-2">YNWA</p>
+              <p className="mt-2 text-lfc-red font-semibold tracking-widest uppercase">YNWA</p>
             </footer>
           </div>
         </div>
