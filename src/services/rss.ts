@@ -38,7 +38,7 @@ interface SourceConfig {
 const SOURCES: SourceConfig[] = [
     { name: 'Liverpool.com', url: 'https://www.liverpool.com/?service=rss' },
     { name: 'The Guardian', url: 'https://www.theguardian.com/football/liverpool/rss' },
-    { name: 'Reddit', url: 'https://www.reddit.com/r/LiverpoolFC/hot.rss' },
+    { name: 'Reddit', url: 'https://www.reddit.com/r/LiverpoolFC/top/.rss?t=day' },
     { name: 'Anfield Watch', url: 'https://www.anfieldwatch.co.uk/feed' },
     { name: 'BBC Sport', url: 'https://feeds.bbci.co.uk/sport/football/teams/liverpool/rss.xml' },
     { name: 'Liverpool Echo', url: 'https://www.liverpoolecho.co.uk/liverpool-fc/?service=rss' },
@@ -166,11 +166,18 @@ export const fetchNews = async (): Promise<NewsItem[]> => {
     });
 
     const results = await Promise.all(promises);
-    return results
-        .flat()
+    const allItems = results.flat();
+
+    const nonRedditItems = allItems
+        .filter((item) => item.source !== 'Reddit')
         .sort((a, b) => {
             const dateB = parseRssDate(b.isoDate || b.pubDate)?.getTime() ?? 0;
             const dateA = parseRssDate(a.isoDate || a.pubDate)?.getTime() ?? 0;
             return dateB - dateA;
         });
+
+    // Preserve Reddit's native "top today" ranking rather than re-sorting by timestamp
+    const redditItems = allItems.filter((item) => item.source === 'Reddit');
+
+    return [...nonRedditItems, ...redditItems];
 };
