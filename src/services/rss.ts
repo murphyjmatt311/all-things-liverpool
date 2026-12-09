@@ -1,4 +1,3 @@
-import { FALLBACK_IMAGE_URL } from '../constants';
 import { decodeHtmlEntities, parseRssDate } from '../utils/formatters';
 
 export interface NewsItem {
@@ -131,15 +130,10 @@ export const fetchNews = async (): Promise<NewsItem[]> => {
                     imageUrl = imageUrl.split('?')[0];
                 }
 
-                // Fallback for Anfield Watch
-                if (!imageUrl && source.name === 'Anfield Watch') {
-                    imageUrl = FALLBACK_IMAGE_URL;
-                }
-
-                // Handle Reddit thumbnails
+                // Clear non-image Reddit placeholder tokens
                 if (source.name === 'Reddit') {
-                    if (!imageUrl || ['self', 'default', 'nsfw'].includes(imageUrl)) {
-                        imageUrl = FALLBACK_IMAGE_URL;
+                    if (!imageUrl || ['self', 'default', 'nsfw', 'spoiler', 'image'].includes(imageUrl)) {
+                        imageUrl = undefined;
                     }
                 }
 

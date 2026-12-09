@@ -48,6 +48,41 @@ export const NewsFeed = () => {
 
     const displayedTopics = isTopicsExpanded ? popularTopics : popularTopics.slice(0, 8);
 
+    const { heroArticle, featuredArticles, gridArticles, sidebarArticles, hasMoreNews } = useMemo(() => {
+        if (!mainNews || mainNews.length === 0) {
+            return {
+                heroArticle: undefined,
+                featuredArticles: [],
+                gridArticles: [],
+                sidebarArticles: [],
+                hasMoreNews: false,
+            };
+        }
+
+        // Prioritize articles with real photos for the visual Bento header
+        const photoArticles = mainNews.filter(item => Boolean(item.enclosure?.url));
+        const bentoSet = new Set(photoArticles.slice(0, 3));
+        for (const item of mainNews) {
+            if (bentoSet.size >= 3) break;
+            bentoSet.add(item);
+        }
+
+        const bentoArticles = Array.from(bentoSet);
+        const remainingNews = mainNews.filter(item => !bentoSet.has(item));
+
+        return {
+            heroArticle: bentoArticles[0],
+            featuredArticles: bentoArticles.slice(1, 3),
+            gridArticles: remainingNews.slice(0, visibleCount),
+            sidebarArticles: remainingNews.slice(visibleCount, visibleCount + 5),
+            hasMoreNews: remainingNews.length > visibleCount,
+        };
+    }, [mainNews, visibleCount]);
+
+    const handleLoadMore = () => {
+        setVisibleCount(prev => prev + 8);
+    };
+
     if (isLoading) {
         return <NewsFeedSkeleton />;
     }
@@ -68,23 +103,13 @@ export const NewsFeed = () => {
         );
     }
 
-    if (!mainNews || mainNews.length === 0) {
+    if (!heroArticle) {
         return (
             <div className="py-20 text-center text-gray-500 text-sm">
                 No news available at the moment.
             </div>
         );
     }
-
-    const heroArticle = mainNews[0];
-    const featuredArticles = mainNews.slice(1, 3);
-    const gridEndIndex = 3 + visibleCount;
-    const gridArticles = mainNews.slice(3, gridEndIndex);
-    const sidebarArticles = mainNews.slice(gridEndIndex, gridEndIndex + 5);
-
-    const handleLoadMore = () => {
-        setVisibleCount(prev => prev + 8);
-    };
 
     return (
         <div className="py-6 lg:py-8">
@@ -126,7 +151,7 @@ export const NewsFeed = () => {
                     </div>
 
                     {/* Load More Button */}
-                    {mainNews.length > gridEndIndex && (
+                    {hasMoreNews && (
                         <div className="mt-12 text-center">
                             <button
                                 onClick={handleLoadMore}

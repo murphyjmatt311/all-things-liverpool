@@ -18,8 +18,7 @@ export const HeroArticle = ({ article }: HeroArticleProps) => {
         setHasError(false);
     }
 
-    const imgSrc = (!hasError && article.enclosure?.url) ? article.enclosure.url : FALLBACK_IMAGE_URL;
-    const isFallback = imgSrc === FALLBACK_IMAGE_URL;
+    const hasImage = Boolean(!hasError && article.enclosure?.url);
     const timeAgo = formatRelativeTime(article.isoDate || article.pubDate);
     const summary = extractSummary(article.contentSnippet, article.content, 220);
 
@@ -33,14 +32,22 @@ export const HeroArticle = ({ article }: HeroArticleProps) => {
                     rel="noopener noreferrer"
                     className="group block w-full overflow-hidden rounded-xl ring-1 ring-black/5 bg-[#F9F7F2] aspect-[16/9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lfc-red"
                 >
-                    <img
-                        src={imgSrc}
-                        alt={article.title}
-                        className={`h-full w-full transition-transform duration-700 group-hover:scale-[1.03] ${
-                            isFallback ? 'object-contain p-10 bg-pattern-dots' : 'object-cover'
-                        }`}
-                        onError={() => setHasError(true)}
-                    />
+                    {hasImage ? (
+                        <img
+                            src={article.enclosure!.url}
+                            alt={article.title}
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                            onError={() => setHasError(true)}
+                        />
+                    ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-pattern-dots p-8">
+                            <img
+                                src={FALLBACK_IMAGE_URL}
+                                alt={article.title}
+                                className="max-h-24 w-auto object-contain mix-blend-multiply opacity-85 transition-transform duration-500 group-hover:scale-105"
+                            />
+                        </div>
+                    )}
                 </a>
             </div>
 
